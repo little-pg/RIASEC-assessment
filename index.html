@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RIASEC Career Assessment</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans Thai Looped', sans-serif; }
+        @keyframes reveal { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes bar-grow { from{width:0} }
+        .reveal { animation: reveal 0.5s ease forwards; opacity:0; }
+        .bar-anim { animation: bar-grow 1s cubic-bezier(0.34,1.2,0.64,1) forwards; }
+        .card-hover { transition: all 0.2s; }
+        .card-hover:hover { transform: translateY(-2px); }
+        .fade-in { opacity:1; transform:translateY(0); transition:opacity 300ms, transform 300ms; }
+        .fade-out { opacity:0; transform:translateY(12px); transition:opacity 200ms, transform 200ms; }
+        .option-btn { transition: all 0.15s ease; }
+        .option-btn:hover { transform: scale(1.01); }
+        .option-btn:active { transform: scale(0.99); }
+        .lang-toggle { transition: all 0.2s ease; }
+        .lang-pill { transition: all 0.2s ease; }
+    </style>
+</head>
+<body class="bg-[#F5F3FF] text-[#1a1535] min-h-screen">
+
+<!-- Language Toggle — fixed top right -->
+<div class="fixed top-4 right-4 z-50">
+    <button id="langBtn" onclick="toggleLang()" class="lang-toggle flex items-center gap-1.5 bg-white border border-violet-200 shadow-sm rounded-full px-3 py-1.5 text-xs font-bold text-violet-600 hover:bg-violet-50 cursor-pointer">
+        <span id="langIcon">🇺🇸</span>
+        <span id="langLabel">EN</span>
+    </button>
+</div>
+
+<div id="app" class="max-w-2xl mx-auto px-5 py-8 opacity-0"></div>
+
+<script>
+// ── LANGUAGE ────────────────────────────────────────────────────────
+let lang = 'th'; // 'th' | 'en'
+
+function toggleLang() {
+    lang = lang === 'th' ? 'en' : 'th';
+    document.getElementById('langIcon').textContent = lang === 'th' ? '🇺🇸' : '🇹🇭';
+    document.getElementById('langLabel').textContent = lang === 'th' ? 'EN' : 'ไทย';
+    document.documentElement.lang = lang;
+    render();
+}
+
+function t(th, en) { return lang === 'th' ? th : en; }
+
+// ── QUESTIONS (bilingual) ────────────────────────────────────────────
+const QUESTIONS = [
+    {type:'R', th:'ฉันชอบซ่อมแซมหรือสร้างสิ่งของด้วยมือตัวเอง',        en:'I enjoy repairing or building things with my own hands'},
+    {type:'R', th:'ฉันชอบทำงานกลางแจ้งหรืองานที่ต้องใช้แรงกาย',         en:'I like working outdoors or doing physical labour'},
+    {type:'R', th:'ฉันสนใจเครื่องจักรและอุปกรณ์ต่างๆ',                  en:'I am interested in machines and equipment'},
+    {type:'R', th:'ฉันชอบงานที่มีผลลัพธ์จับต้องได้ชัดเจน',             en:'I prefer work with clear, tangible results'},
+    {type:'R', th:'ฉันถนัดในการใช้เครื่องมือช่างหรืออุปกรณ์ต่างๆ',      en:'I am skilled at using tools and mechanical equipment'},
+    {type:'R', th:'ฉันชอบกิจกรรมที่ต้องใช้ทักษะทางกายภาพ',             en:'I enjoy activities that require physical skills'},
+    {type:'R', th:'ฉันชอบงานที่ได้ทำซ้ำๆ จนเชี่ยวชาญ',                en:'I like practising tasks repeatedly until I master them'},
+    {type:'R', th:'ฉันสนใจเทคโนโลยีการก่อสร้างหรือวิศวกรรม',           en:'I am interested in construction technology or engineering'},
+    {type:'R', th:'ฉันชอบทำงานกับสัตว์หรือพืชในธรรมชาติ',             en:'I enjoy working with animals or plants in nature'},
+    {type:'R', th:'ฉันมีความสุขเมื่อได้ทำสิ่งต่างๆ ด้วยมือของตัวเอง',  en:'I feel happy when I make things with my own hands'},
+    {type:'I', th:'ฉันชอบค้นคว้าหาความรู้ใหม่ๆ อยู่เสมอ',             en:'I constantly enjoy researching and seeking new knowledge'},
+    {type:'I', th:'ฉันสนุกกับการแก้ปัญหาที่ซับซ้อน',                   en:'I find solving complex problems enjoyable'},
+    {type:'I', th:'ฉันชอบวิเคราะห์ข้อมูลและหาข้อสรุป',                 en:'I like analysing data and drawing conclusions'},
+    {type:'I', th:'ฉันชอบอ่านหนังสือหรือบทความเชิงวิทยาศาสตร์',        en:'I enjoy reading scientific books or articles'},
+    {type:'I', th:'ฉันชอบตั้งคำถามและหาเหตุผลเบื้องหลังสิ่งต่างๆ',     en:'I like questioning and finding the reasoning behind things'},
+    {type:'I', th:'ฉันสนใจวิทยาศาสตร์ คณิตศาสตร์ หรือเทคโนโลยี',      en:'I am interested in science, mathematics, or technology'},
+    {type:'I', th:'ฉันชอบทำการทดลองหรือทดสอบสมมุติฐาน',               en:'I enjoy conducting experiments or testing hypotheses'},
+    {type:'I', th:'ฉันมักคิดวิเคราะห์เรื่องราวต่างๆ อย่างลึกซึ้ง',     en:'I tend to think about and analyse things deeply'},
+    {type:'I', th:'ฉันชอบทำงานคนเดียวและใช้ความคิดอย่างจริงจัง',       en:'I prefer working alone and thinking seriously'},
+    {type:'I', th:'ฉันชอบทำความเข้าใจกฎหรือหลักการต่างๆ',              en:'I enjoy understanding rules and underlying principles'},
+    {type:'A', th:'ฉันชอบสร้างสรรค์งานศิลปะหรืองานออกแบบ',            en:'I enjoy creating artwork or design work'},
+    {type:'A', th:'ฉันมีความคิดสร้างสรรค์และจินตนาการสูง',             en:'I have strong creativity and imagination'},
+    {type:'A', th:'ฉันชอบเขียน เล่าเรื่อง หรือแสดงออก',               en:'I like writing, storytelling, or self-expression'},
+    {type:'A', th:'ฉันสนใจดนตรี การแสดง หรือศิลปะการแสดง',            en:'I am interested in music, theatre, or performing arts'},
+    {type:'A', th:'ฉันชอบงานที่ให้อิสระในการแสดงออก',                 en:'I prefer work that allows freedom of expression'},
+    {type:'A', th:'ฉันมักมองโลกในแง่สวยงามและเป็นเอกลักษณ์',          en:'I often see the world in a beautiful and unique way'},
+    {type:'A', th:'ฉันชอบงานที่ไม่มีกรอบหรือกฎเกณฑ์มากเกินไป',        en:'I like work without too many rules or rigid structures'},
+    {type:'A', th:'ฉันชอบออกแบบหรือตกแต่งสิ่งต่างๆ',                  en:'I enjoy designing or decorating things'},
+    {type:'A', th:'ฉันรู้สึกมีชีวิตชีวาเมื่อได้ทำงานสร้างสรรค์',       en:'I feel most alive when doing creative work'},
+    {type:'A', th:'ฉันชอบถ่ายภาพ วาดภาพ หรือสร้างสื่อต่างๆ',          en:'I enjoy photography, drawing, or creating media'},
+    {type:'S', th:'ฉันชอบช่วยเหลือผู้อื่นอย่างจริงจัง',               en:'I genuinely enjoy helping other people'},
+    {type:'S', th:'ฉันชอบสอน อบรม หรือถ่ายทอดความรู้',               en:'I like teaching, training, or transferring knowledge'},
+    {type:'S', th:'ฉันรู้สึกดีเมื่อได้ฟังและให้คำปรึกษา',             en:'I feel good when I listen and give advice'},
+    {type:'S', th:'ฉันสนใจงานด้านสังคมสงเคราะห์หรือจิตวิทยา',         en:'I am interested in social work or psychology'},
+    {type:'S', th:'ฉันเป็นคนที่เพื่อนๆ มักมาปรึกษา',                  en:'Friends often come to me for advice'},
+    {type:'S', th:'ฉันชอบทำงานกับผู้คนหลากหลาย',                      en:'I enjoy working with diverse groups of people'},
+    {type:'S', th:'ฉันมีความเห็นอกเห็นใจและเข้าใจผู้อื่นได้ดี',        en:'I am empathetic and understand others well'},
+    {type:'S', th:'ฉันชอบทำกิจกรรมเพื่อสังคมหรืออาสาสมัคร',           en:'I like doing social activities or volunteering'},
+    {type:'S', th:'ฉันชอบทำงานกลุ่มและสร้างความสัมพันธ์',             en:'I enjoy group work and building relationships'},
+    {type:'S', th:'ฉันสนุกกับการสื่อสารและสร้างความเข้าใจ',            en:'I enjoy communicating and building mutual understanding'},
+    {type:'E', th:'ฉันชอบโน้มน้าวหรือจูงใจผู้อื่น',                   en:'I like persuading or motivating others'},
+    {type:'E', th:'ฉันชอบเป็นผู้นำและบริหารจัดการทีม',               en:'I like leading and managing a team'},
+    {type:'E', th:'ฉันชอบการขายหรือการเจรจาต่อรอง',                   en:'I enjoy selling or negotiating'},
+    {type:'E', th:'ฉันชอบการแข่งขันและการท้าทาย',                     en:'I enjoy competition and challenges'},
+    {type:'E', th:'ฉันมีความทะเยอทะยานและต้องการประสบความสำเร็จ',      en:'I am ambitious and driven to succeed'},
+    {type:'E', th:'ฉันชอบบริหารธุรกิจหรือโครงการ',                    en:'I like managing a business or project'},
+    {type:'E', th:'ฉันชอบนำเสนอและพูดต่อหน้าที่ประชุม',               en:'I enjoy presenting and speaking in front of an audience'},
+    {type:'E', th:'ฉันสนใจการลงทุนและโอกาสทางธุรกิจ',                 en:'I am interested in investment and business opportunities'},
+    {type:'E', th:'ฉันชอบรับผิดชอบและตัดสินใจในงานสำคัญ',            en:'I like taking responsibility and making key decisions'},
+    {type:'E', th:'ฉันชอบสร้างแรงบันดาลใจให้ผู้อื่น',                 en:'I enjoy inspiring others'},
+    {type:'C', th:'ฉันชอบงานที่มีระเบียบและขั้นตอนชัดเจน',            en:'I prefer work with clear order and procedures'},
+    {type:'C', th:'ฉันชอบทำงานกับตัวเลขหรือข้อมูลต่างๆ',              en:'I enjoy working with numbers or data'},
+    {type:'C', th:'ฉันมีความละเอียดรอบคอบในการทำงาน',                 en:'I am meticulous and detail-oriented at work'},
+    {type:'C', th:'ฉันชอบจัดระเบียบและวางแผนสิ่งต่างๆ',               en:'I enjoy organising and planning things'},
+    {type:'C', th:'ฉันชอบปฏิบัติตามกฎและนโยบายที่กำหนด',              en:'I like following established rules and policies'},
+    {type:'C', th:'ฉันสนใจงานบัญชี การเงิน หรืองานธุรการ',            en:'I am interested in accounting, finance, or administration'},
+    {type:'C', th:'ฉันชอบบันทึกข้อมูลและจัดทำเอกสาร',                 en:'I enjoy recording information and preparing documents'},
+    {type:'C', th:'ฉันรู้สึกสบายใจเมื่องานมีความแน่นอนและคาดเดาได้',   en:'I feel comfortable when work is predictable and stable'},
+    {type:'C', th:'ฉันชอบตรวจสอบความถูกต้องของข้อมูล',                en:'I enjoy verifying the accuracy of information'},
+    {type:'C', th:'ฉันมีความรับผิดชอบและส่งงานตรงเวลาเสมอ',           en:'I am responsible and always deliver work on time'},
+];
+
+const SCORE_MAP = [3, 2, 1, 0];
+const RIASEC_ORDER = ['R','I','A','S','E','C'];
+
+const TYPE_INFO = {
+    R: {
+        label: 'Realistic',
+        thLabel: 'นักปฏิบัติ', enLabel: 'Realistic',
+        emoji: '🔧', accent: '#2563EB',
+        thDesc: 'คุณชอบทำงานกับสิ่งของ เครื่องมือ และสภาพแวดล้อมทางกายภาพ มีทักษะด้านช่างและการใช้มือเป็นอย่างดี ชอบงานที่จับต้องได้และเห็นผลชัดเจน',
+        enDesc: 'You enjoy working with things, tools, and physical environments. You have strong hands-on and mechanical skills and prefer work with clear, tangible outcomes.',
+        thShort: 'ด้านนี้สะท้อนความชอบในการทำงานกายภาพและใช้ทักษะมือ คะแนนสูงหมายความว่าคุณมีความถนัดในงานช่าง วิศวกรรม หรือการสร้างสรรค์ผ่านการลงมือทำจริง',
+        enShort: 'This dimension reflects a preference for physical, hands-on work. A high score means you are skilled in trades, engineering, or creating through direct action.',
+        thTraits: ['ปฏิบัติจริง','ใช้มือทำงาน','แก้ปัญหาเฉพาะหน้า','อดทน','พึ่งพาตนเอง'],
+        enTraits: ['Hands-on','Practical','Problem-solver','Persistent','Self-reliant'],
+        careers: [
+            {th:'วิศวกรโยธา', en:'Civil Engineer', ths:'ออกแบบและก่อสร้าง', ens:'Design & construction'},
+            {th:'ช่างเทคนิค', en:'Technician', ths:'ซ่อมบำรุงเครื่องจักร', ens:'Machine maintenance'},
+            {th:'สถาปนิก', en:'Architect', ths:'ออกแบบอาคาร', ens:'Building design'},
+            {th:'นักเกษตรกรรม', en:'Agronomist', ths:'ดูแลพืชผลและสัตว์', ens:'Crops & livestock'}
+        ],
+        thStrengths: ['งานช่าง / วิศวกรรม','เทคโนโลยีการผลิต','งานภาคสนาม','การก่อสร้าง'],
+        enStrengths: ['Trades / Engineering','Manufacturing tech','Field work','Construction']
+    },
+    I: {
+        label: 'Investigative',
+        thLabel: 'นักวิเคราะห์', enLabel: 'Investigative',
+        emoji: '🔬', accent: '#059669',
+        thDesc: 'คุณชอบคิด วิเคราะห์ และค้นหาความจริง มีความสนใจในวิทยาศาสตร์และการวิจัย ชอบแก้ปัญหาด้วยเหตุและผล',
+        enDesc: 'You enjoy thinking, analysing, and uncovering truth. You are drawn to science and research, and prefer solving problems with logic and evidence.',
+        thShort: 'ด้านนี้สะท้อนความชอบในการคิดเชิงวิเคราะห์และแสวงหาความรู้ คะแนนสูงหมายความว่าคุณมีแนวโน้มที่จะเก่งด้านการวิจัย วิทยาศาสตร์ หรืองานที่ต้องใช้เหตุผลเชิงลึก',
+        enShort: 'This dimension reflects a preference for analytical thinking and knowledge-seeking. A high score suggests you excel in research, science, or any work requiring deep reasoning.',
+        thTraits: ['ช่างคิด','ใจเย็น','วิเคราะห์เก่ง','รักการเรียนรู้','มีเหตุมีผล'],
+        enTraits: ['Analytical','Calm','Critical thinker','Curious','Logical'],
+        careers: [
+            {th:'นักวิทยาศาสตร์', en:'Scientist', ths:'ค้นคว้าและทดลอง', ens:'Research & experiments'},
+            {th:'แพทย์', en:'Physician', ths:'วินิจฉัยและรักษา', ens:'Diagnosis & treatment'},
+            {th:'Data Analyst', en:'Data Analyst', ths:'วิเคราะห์ข้อมูล', ens:'Data analysis'},
+            {th:'โปรแกรมเมอร์', en:'Programmer', ths:'พัฒนาซอฟต์แวร์', ens:'Software development'}
+        ],
+        thStrengths: ['วิจัยและพัฒนา','วิทยาศาสตร์ข้อมูล','การแพทย์','คณิตศาสตร์และสถิติ'],
+        enStrengths: ['Research & development','Data science','Medicine','Mathematics & statistics']
+    },
+    A: {
+        label: 'Artistic',
+        thLabel: 'นักสร้างสรรค์', enLabel: 'Artistic',
+        emoji: '🎨', accent: '#7C3AED',
+        thDesc: 'คุณมีความคิดสร้างสรรค์และชอบแสดงออก มีสุนทรียะและมองโลกในมุมมองที่แตกต่าง ชอบงานที่ไม่มีกรอบ',
+        enDesc: 'You are creative and expressive, with a strong aesthetic sense and a unique worldview. You thrive in unstructured, imaginative work.',
+        thShort: 'ด้านนี้สะท้อนความคิดสร้างสรรค์และความต้องการแสดงออก คะแนนสูงหมายความว่าคุณมีความสามารถพิเศษด้านศิลปะ การออกแบบ หรืองานที่ต้องการมุมมองที่แปลกใหม่',
+        enShort: 'This dimension reflects creativity and the need for self-expression. A high score means you have a natural gift for art, design, or work that calls for original thinking.',
+        thTraits: ['สร้างสรรค์','มีจินตนาการ','เป็นตัวของตัวเอง','อ่อนไหว','ชอบความสวยงาม'],
+        enTraits: ['Creative','Imaginative','Original','Sensitive','Aesthetic'],
+        careers: [
+            {th:'Graphic Designer', en:'Graphic Designer', ths:'สร้างสรรค์สื่อภาพ', ens:'Visual media creation'},
+            {th:'นักเขียน', en:'Writer', ths:'เขียนและเรียบเรียง', ens:'Writing & editing'},
+            {th:'ผู้กำกับ', en:'Director', ths:'สร้างภาพยนตร์', ens:'Film production'},
+            {th:'นักดนตรี', en:'Musician', ths:'แต่งและแสดงดนตรี', ens:'Composing & performing'}
+        ],
+        thStrengths: ['ออกแบบและมีเดีย','เนื้อหาและการเล่าเรื่อง','ศิลปะการแสดง','UX/UI Design'],
+        enStrengths: ['Design & media','Content & storytelling','Performing arts','UX/UI Design']
+    },
+    S: {
+        label: 'Social',
+        thLabel: 'นักสังคม', enLabel: 'Social',
+        emoji: '🤝', accent: '#DB2777',
+        thDesc: 'คุณชอบทำงานกับผู้คนและช่วยเหลือผู้อื่น มีทักษะด้านการสื่อสารและความเห็นอกเห็นใจสูงมาก',
+        enDesc: 'You love working with people and helping others. You have strong communication skills and a high level of empathy.',
+        thShort: 'ด้านนี้สะท้อนความสนใจในการทำงานร่วมกับผู้คนและดูแลผู้อื่น คะแนนสูงหมายความว่าคุณมีทักษะสื่อสารและเห็นอกเห็นใจผู้อื่นได้ดีเป็นพิเศษ',
+        enShort: 'This dimension reflects an interest in working with and caring for people. A high score means you have strong communication skills and exceptional empathy.',
+        thTraits: ['อบอุ่น','ใส่ใจผู้อื่น','สื่อสารเก่ง','เป็นที่พึ่ง','ชอบช่วยเหลือ'],
+        enTraits: ['Warm','Caring','Communicative','Supportive','Helpful'],
+        careers: [
+            {th:'นักจิตวิทยา', en:'Psychologist', ths:'ดูแลสุขภาพจิต', ens:'Mental health care'},
+            {th:'ครู / อาจารย์', en:'Teacher / Lecturer', ths:'ถ่ายทอดความรู้', ens:'Knowledge transfer'},
+            {th:'นักสังคมสงเคราะห์', en:'Social Worker', ths:'ช่วยเหลือสังคม', ens:'Community support'},
+            {th:'พยาบาล', en:'Nurse', ths:'ดูแลสุขภาพ', ens:'Healthcare'}
+        ],
+        thStrengths: ['การศึกษาและฝึกอบรม','สุขภาพและสาธารณสุข','งานสังคม','การให้คำปรึกษา'],
+        enStrengths: ['Education & training','Health & public health','Social work','Counselling']
+    },
+    E: {
+        label: 'Enterprising',
+        thLabel: 'ผู้นำ', enLabel: 'Enterprising',
+        emoji: '🚀', accent: '#D97706',
+        thDesc: 'คุณชอบเป็นผู้นำ โน้มน้าว และบริหารจัดการ มีความทะเยอทะยานและมุ่งมั่นสู่ความสำเร็จ',
+        enDesc: 'You love leading, persuading, and managing. You are ambitious and driven, always pursuing success and new opportunities.',
+        thShort: 'ด้านนี้สะท้อนความชอบในการนำและโน้มน้าวผู้อื่น คะแนนสูงหมายความว่าคุณมีศักยภาพในการเป็นผู้นำ บริหารจัดการ หรือสร้างธุรกิจของตัวเอง',
+        enShort: 'This dimension reflects a preference for leading and influencing others. A high score suggests strong potential in leadership, management, or building your own venture.',
+        thTraits: ['มีความเป็นผู้นำ','กล้าตัดสินใจ','มีพลังงาน','โน้มน้าวเก่ง','มีเป้าหมาย'],
+        enTraits: ['Leadership','Decisive','Energetic','Persuasive','Goal-oriented'],
+        careers: [
+            {th:'CEO / ผู้บริหาร', en:'CEO / Executive', ths:'บริหารองค์กร', ens:'Organisational management'},
+            {th:'นักการตลาด', en:'Marketer', ths:'วางกลยุทธ์การตลาด', ens:'Marketing strategy'},
+            {th:'ผู้ประกอบการ', en:'Entrepreneur', ths:'สร้างธุรกิจ', ens:'Business creation'},
+            {th:'นักขาย', en:'Sales Professional', ths:'สร้างยอดขาย', ens:'Driving revenue'}
+        ],
+        thStrengths: ['ผู้นำและบริหาร','ธุรกิจและการเงิน','การตลาด','การเป็นผู้ประกอบการ'],
+        enStrengths: ['Leadership & management','Business & finance','Marketing','Entrepreneurship']
+    },
+    C: {
+        label: 'Conventional',
+        thLabel: 'นักจัดระเบียบ', enLabel: 'Conventional',
+        emoji: '📋', accent: '#0891B2',
+        thDesc: 'คุณชอบงานที่มีระเบียบแบบแผน ละเอียดรอบคอบ และมีความสามารถในการจัดการข้อมูลได้อย่างดีเยี่ยม',
+        enDesc: 'You prefer structured, orderly work. You are meticulous, reliable, and excellent at managing data and following established processes.',
+        thShort: 'ด้านนี้สะท้อนความชอบในงานที่มีระเบียบและแม่นยำ คะแนนสูงหมายความว่าคุณมีความถนัดในงานที่ต้องการความละเอียดรอบคอบ เช่น บัญชี การเงิน หรือการบริหารจัดการระบบ',
+        enShort: 'This dimension reflects a preference for orderly, precise work. A high score indicates aptitude for detail-driven roles such as accounting, finance, or systems management.',
+        thTraits: ['ละเอียดรอบคอบ','มีระเบียบ','รับผิดชอบ','น่าเชื่อถือ','วางแผนเก่ง'],
+        enTraits: ['Detail-oriented','Organised','Responsible','Reliable','Planner'],
+        careers: [
+            {th:'นักบัญชี', en:'Accountant', ths:'จัดการการเงิน', ens:'Financial management'},
+            {th:'เจ้าหน้าที่ธนาคาร', en:'Bank Officer', ths:'ธุรกรรมการเงิน', ens:'Financial transactions'},
+            {th:'ผู้ดูแลระบบ IT', en:'IT Administrator', ths:'จัดการระบบ', ens:'System management'},
+            {th:'เลขานุการ', en:'Secretary', ths:'งานธุรการ', ens:'Administrative work'}
+        ],
+        thStrengths: ['การเงินและบัญชี','ธุรการและจัดการ','ระบบข้อมูล','การวางแผนโครงการ'],
+        enStrengths: ['Finance & accounting','Administration & management','Information systems','Project planning']
+    }
+};
+
+// Helpers
+function getLabel(info)  { return lang === 'th' ? info.thLabel    : info.enLabel; }
+function getDesc(info)   { return lang === 'th' ? info.thDesc     : info.enDesc; }
+function getShort(info)  { return lang === 'th' ? info.thShort    : info.enShort; }
+function getTraits(info) { return lang === 'th' ? info.thTraits   : info.enTraits; }
+function getStrengths(info){ return lang === 'th' ? info.thStrengths : info.enStrengths; }
+function getCareerName(c){ return lang === 'th' ? c.th : c.en; }
+function getCareerSub(c) { return lang === 'th' ? c.ths : c.ens; }
+function getQ(q)         { return lang === 'th' ? q.th : q.en; }
+
+// ── OPTIONS ─────────────────────────────────────────────────────────
+function getOptions() {
+    return lang === 'th'
+        ? ['ชอบมาก', 'ชอบ', 'พอทำได้', 'ไม่ชอบ']
+        : ['Love it', 'Like it', 'Neutral', 'Dislike it'];
+}
+
+// ── STATE ────────────────────────────────────────────────────────────
+let state = {
+    screen: 'intro',
+    currentQ: 0,
+    answers: {},
+    scores: null,
+    selected: null
+};
+
+const appEl = document.getElementById('app');
+
+function transition(fn) {
+    appEl.classList.remove('fade-in');
+    appEl.classList.add('fade-out');
+    setTimeout(() => { fn(); render(); appEl.classList.remove('fade-out'); appEl.classList.add('fade-in'); }, 220);
+}
+function startQuiz() {
+    transition(() => { state.screen = 'quiz'; state.currentQ = 0; state.selected = state.answers[0] ?? null; });
+}
+function handleSelect(idx) {
+    state.selected = idx;
+    state.answers[state.currentQ] = idx;
+    render();
+    setTimeout(() => {
+        if (state.currentQ < QUESTIONS.length - 1) {
+            transition(() => { state.currentQ++; state.selected = state.answers[state.currentQ] ?? null; });
+        } else { computeResult(); }
+    }, 340);
+}
+function goBack() {
+    if (state.currentQ === 0) return;
+    transition(() => { state.currentQ--; state.selected = state.answers[state.currentQ] ?? null; });
+}
+function computeResult() {
+    const s = {R:0,I:0,A:0,S:0,E:0,C:0};
+    QUESTIONS.forEach((q,i) => { if (state.answers[i] !== undefined) s[q.type] += SCORE_MAP[state.answers[i]]; });
+    transition(() => { state.scores = s; state.screen = 'result'; });
+}
+function retake() {
+    transition(() => { state.answers = {}; state.currentQ = 0; state.selected = null; state.scores = null; state.screen = 'intro'; });
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────
+function render() {
+    if (state.screen === 'intro') {
+        appEl.className = "max-w-2xl mx-auto px-5 py-10 fade-in";
+        appEl.innerHTML = `
+            <div class="text-center mb-10">
+                <div class="inline-flex items-center gap-2 bg-violet-100 border border-violet-200 text-violet-700 text-xs font-bold tracking-widest uppercase px-4 py-2 rounded-full mb-6">
+                    <span class="w-1.5 h-1.5 bg-violet-500 rounded-full inline-block"></span>
+                    RIASEC Career Assessment
+                </div>
+                <h1 class="text-5xl font-extrabold leading-tight mb-4 text-[#1a1535]">
+                    ${t('ค้นพบ<span class="text-violet-600">อาชีพ</span><br/>ที่ใช่สำหรับคุณ',
+                        'Discover the <span class="text-violet-600">career</span><br/>that\'s right for you')}
+                </h1>
+                <p class="text-gray-500 text-lg leading-relaxed max-w-md mx-auto">
+                    ${t('แบบทดสอบ RIASEC เพื่อค้นหาเส้นทางอาชีพที่สอดคล้องกับบุคลิกภาพและความสนใจของคุณ',
+                        'A RIASEC assessment to identify the career path that best matches your personality and interests.')}
+                </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 mb-10">
+                <div class="bg-white border border-violet-100 rounded-2xl p-4 text-center shadow-sm">
+                    <div class="text-2xl font-extrabold text-[#1a1535]">${QUESTIONS.length}</div>
+                    <div class="text-gray-400 text-sm mt-1">${t('คำถาม','Questions')}</div>
+                </div>
+                <div class="bg-white border border-violet-100 rounded-2xl p-4 text-center shadow-sm">
+                    <div class="text-2xl font-extrabold text-[#1a1535]">6</div>
+                    <div class="text-gray-400 text-sm mt-1">${t('ประเภทบุคลิก','Personality types')}</div>
+                </div>
+                <div class="bg-white border border-violet-100 rounded-2xl p-4 text-center shadow-sm">
+                    <div class="text-2xl font-extrabold text-[#1a1535]">~7 ${t('นาที','min')}</div>
+                    <div class="text-gray-400 text-sm mt-1">${t('ใช้เวลา','Estimated time')}</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mb-10">
+                ${RIASEC_ORDER.map((key, i) => {
+                    const ti = TYPE_INFO[key];
+                    return `
+                        <div class="card-hover bg-white border border-violet-100 rounded-2xl p-4 text-center shadow-sm">
+                            <div class="text-2xl mb-2">${ti.emoji}</div>
+                            <div class="font-bold text-sm" style="color: ${ti.accent}">${key}</div>
+                            <div class="text-gray-500 text-xs mt-1">${getLabel(ti)}</div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+
+            <button onclick="startQuiz()" class="w-full py-4 rounded-2xl font-bold text-lg cursor-pointer bg-gradient-to-br from-violet-600 to-purple-600 hover:brightness-110 active:scale-[0.99] transition-all text-white shadow-lg shadow-violet-200 flex items-center justify-center gap-2">
+                ${t('เริ่มทดสอบเลย','Start Assessment')}
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+            </button>
+            <p class="text-center text-gray-400 text-sm mt-4">${t('ไม่มีคำตอบผิดหรือถูก ตอบตามความรู้สึกจริงๆ','There are no right or wrong answers. Be honest with yourself.')}</p>
+        `;
+
+    } else if (state.screen === 'quiz') {
+        const total = QUESTIONS.length;
+        const progress = Math.round((state.currentQ / total) * 100);
+        const q = QUESTIONS[state.currentQ];
+        const info = TYPE_INFO[q.type];
+        const letters = ['A','B','C','D'];
+        const OPTIONS = getOptions();
+
+        appEl.className = "max-w-2xl mx-auto px-5 py-8 fade-in";
+        appEl.innerHTML = `
+            <div class="flex items-center gap-4 mb-8">
+                <button onclick="goBack()" ${state.currentQ === 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white border border-violet-100 flex items-center justify-center text-gray-400 hover:text-violet-600 hover:border-violet-300 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <div class="flex-1">
+                    <div class="h-1.5 bg-white border border-violet-100 rounded-full overflow-hidden shadow-inner">
+                        <div class="h-full rounded-full transition-all duration-500" style="width: ${progress}%; background: linear-gradient(90deg, ${info.accent}, ${info.accent}cc)"></div>
+                    </div>
+                </div>
+                <div class="text-[#1a1535] text-sm font-semibold tabular-nums w-16 text-right">
+                    ${state.currentQ + 1} <span class="text-gray-300">/</span> ${total}
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center gap-2 mb-6">
+                    <span class="text-xl">${info.emoji}</span>
+                    <span class="text-sm font-semibold px-3 py-1 rounded-full" style="background: ${info.accent}15; color: ${info.accent}">
+                        ${getLabel(info)} · ${q.type}
+                    </span>
+                </div>
+
+                <div class="mb-8">
+                    <p class="text-gray-400 text-sm mb-2">${t('คุณรู้สึกอย่างไรกับข้อความนี้?','How do you feel about this statement?')}</p>
+                    <h2 class="text-2xl font-bold leading-tight text-[#1a1535]">${getQ(q)}</h2>
+                </div>
+
+                <div class="grid gap-3">
+                    ${OPTIONS.map((opt, i) => {
+                        const isSelected = state.selected === i;
+                        const btnStyle = isSelected
+                            ? `background: ${info.accent}12; border-color: ${info.accent}; box-shadow: 0 0 0 1px ${info.accent};`
+                            : `background: #FFFFFF; border-color: rgba(139,92,246,0.15); box-shadow: 0 1px 2px rgba(0,0,0,0.03);`;
+                        const badgeStyle = isSelected
+                            ? `background: ${info.accent}; color: white;`
+                            : `background: #F5F3FF; color: #1a1535;`;
+                        return `
+                            <button onclick="handleSelect(${i})" class="option-btn w-full flex items-center gap-4 p-4 rounded-2xl border text-left" style="${btnStyle}">
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0" style="${badgeStyle}">
+                                    ${letters[i]}
+                                </div>
+                                <span class="text-base font-medium ${isSelected ? 'text-[#1a1535] font-bold' : 'text-gray-600'}">
+                                    ${opt}
+                                </span>
+                                ${isSelected ? `
+                                    <div class="ml-auto">
+                                        <svg class="w-5 h-5" style="color: ${info.accent}" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                    </div>` : ''}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div class="flex gap-1 mt-6 justify-center">
+                    ${RIASEC_ORDER.map(type => {
+                        const typeQs = QUESTIONS.filter(x => x.type === type);
+                        return `<div class="flex gap-0.5">
+                            ${typeQs.map((_, idx) => {
+                                const qIdx = QUESTIONS.findIndex((qq, ii) => qq.type === type && QUESTIONS.slice(0, ii+1).filter(x => x.type === type).length === idx+1);
+                                const isDone = state.answers[qIdx] !== undefined;
+                                const isNow = qIdx === state.currentQ;
+                                const dotBg = isNow ? info.accent : (isDone ? `${info.accent}60` : 'rgba(139,92,246,0.2)');
+                                return `<div class="h-1 rounded-full transition-all duration-300" style="width: ${isNow ? '14px' : '6px'}; background: ${dotBg}"></div>`;
+                            }).join('')}
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+
+    } else if (state.screen === 'result' && state.scores) {
+        const sorted = RIASEC_ORDER.map(k => [k, state.scores[k]]).sort((a,b) => b[1]-a[1]);
+        const top3Code = sorted.slice(0,3).map(x=>x[0]).join('');
+        const primary = sorted[0][0];
+        const secondary = sorted[1][0];
+        const info = TYPE_INFO[primary];
+        const info2 = TYPE_INFO[secondary];
+        const maxScore = 30;
+        const allCareers = [...info.careers, ...info2.careers];
+        const allTraits = [...new Set([...getTraits(info), ...getTraits(info2)])];
+        const allStrengths = [...getStrengths(info), ...getStrengths(info2)];
+
+        appEl.className = "max-w-2xl mx-auto px-5 py-10 fade-in";
+        appEl.innerHTML = `
+            <!-- Header -->
+            <div class="text-center mb-8 reveal" style="animation-delay: 0s">
+                <div class="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold tracking-widest uppercase px-4 py-2 rounded-full mb-6">
+                    ✓ ${t('ผลการทดสอบของคุณ','Your Assessment Results')}
+                </div>
+                <div class="text-7xl font-extrabold tracking-widest mb-4" style="color: ${info.accent}">
+                    ${top3Code}
+                </div>
+                <h2 class="text-2xl font-bold mb-3 text-[#1a1535]">${getLabel(info)} — ${info.label}</h2>
+                <p class="text-gray-500 leading-relaxed max-w-lg mx-auto">${getDesc(info)}</p>
+            </div>
+
+            <!-- Score bars -->
+            <div class="bg-white border border-violet-100 rounded-3xl p-6 mb-5 reveal shadow-sm" style="animation-delay: 0.1s">
+                <h3 class="font-semibold text-xs text-gray-400 uppercase tracking-wider mb-5">${t('คะแนนแต่ละด้าน','Score by dimension')}</h3>
+                <div class="space-y-4">
+                    ${sorted.map(([type, score], i) => {
+                        const ti = TYPE_INFO[type];
+                        const pct = Math.round((score / maxScore) * 100);
+                        return `
+                            <div class="flex items-center gap-3">
+                                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style="background: ${ti.accent}15">${ti.emoji}</div>
+                                <div class="w-28 flex-shrink-0">
+                                    <div class="text-sm font-bold text-[#1a1535]">${getLabel(ti)}</div>
+                                    <div class="text-xs text-gray-300">${type}</div>
+                                </div>
+                                <div class="flex-1 h-2 bg-violet-50 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full bar-anim" style="background: ${ti.accent}; width: ${pct}%; animation-delay: ${0.5 + i*0.08}s"></div>
+                                </div>
+                                <div class="text-sm font-bold tabular-nums w-10 text-right" style="color: ${ti.accent}">${pct}%</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Personality Profile -->
+            <div class="bg-white border border-violet-100 rounded-3xl p-6 mb-5 reveal shadow-sm" style="animation-delay: 0.2s">
+                <h3 class="font-semibold text-xs text-gray-400 uppercase tracking-wider mb-4">${t('บุคลิกภาพของคุณ','Your Personality Profile')}</h3>
+                <div class="flex gap-3 mb-5">
+                    <div class="flex-1 rounded-2xl p-4 text-center" style="background: ${info.accent}10; border: 1px solid ${info.accent}30">
+                        <div class="text-2xl mb-1">${info.emoji}</div>
+                        <div class="text-xs font-bold mb-0.5" style="color: ${info.accent}">${primary} · ${t('หลัก','Primary')}</div>
+                        <div class="text-sm font-bold text-[#1a1535]">${getLabel(info)}</div>
+                    </div>
+                    <div class="flex-1 rounded-2xl p-4 text-center" style="background: ${info2.accent}10; border: 1px solid ${info2.accent}30">
+                        <div class="text-2xl mb-1">${info2.emoji}</div>
+                        <div class="text-xs font-bold mb-0.5" style="color: ${info2.accent}">${secondary} · ${t('รอง','Secondary')}</div>
+                        <div class="text-sm font-bold text-[#1a1535]">${getLabel(info2)}</div>
+                    </div>
+                </div>
+
+                <p class="text-xs text-gray-400 mb-3 font-medium">${t('จุดแข็งของคุณ','Your strengths')}</p>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    ${allTraits.slice(0,8).map(tr => `
+                        <span class="px-3 py-1.5 rounded-full text-sm font-medium border" style="background: ${info.accent}08; border-color: ${info.accent}25; color: ${info.accent}">${tr}</span>
+                    `).join('')}
+                </div>
+
+                <p class="text-xs text-gray-400 mb-3 font-medium">${t('สาขาที่เหมาะกับคุณ','Fields that suit you')}</p>
+                <div class="flex flex-wrap gap-2">
+                    ${allStrengths.map(s => `
+                        <span class="px-3 py-1.5 rounded-full text-sm font-medium bg-gray-50 border border-gray-100 text-gray-600">${s}</span>
+                    `).join('')}
+                </div>
+            </div>
+
+            <!-- Career Suggestions -->
+            <div class="bg-white border border-violet-100 rounded-3xl p-6 mb-5 reveal shadow-sm" style="animation-delay: 0.3s">
+                <h3 class="font-semibold text-xs text-gray-400 uppercase tracking-wider mb-4">${t('อาชีพที่เหมาะกับคุณ','Recommended careers')}</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    ${allCareers.map((c, i) => {
+                        const ti = i < 4 ? info : info2;
+                        return `
+                            <div class="border rounded-2xl p-4" style="background: ${ti.accent}05; border-color: ${ti.accent}20">
+                                <div class="text-sm font-bold text-[#1a1535] mb-1">${getCareerName(c)}</div>
+                                <div class="text-xs text-gray-400">${getCareerSub(c)}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Next Steps -->
+            <div class="bg-gradient-to-br from-violet-600 to-purple-600 rounded-3xl p-6 mb-5 reveal text-white" style="animation-delay: 0.4s">
+                <h3 class="font-bold text-sm uppercase tracking-wider mb-4 opacity-80">${t('แนวทางขั้นต่อไป','Next Steps')}</h3>
+                <div class="space-y-3">
+                    ${[
+                        [t('ศึกษาอาชีพที่สนใจในเชิงลึก','Research careers that interest you'),
+                         t('ค้นหาข้อมูล ลักษณะงาน รายได้ และเส้นทางความก้าวหน้า','Look into job descriptions, salaries, and career progression')],
+                        [t('ลองทำงาน / ฝึกงานในสาขาที่สนใจ','Try an internship or part-time role in the field'),
+                         t('ประสบการณ์จริงช่วยยืนยันว่าอาชีพนั้นเหมาะกับคุณจริงหรือไม่','Real experience confirms whether a career is truly right for you')],
+                        [t('พัฒนาทักษะที่จำเป็นสำหรับสาขานั้น','Develop the skills required in that field'),
+                         t('ระบุ skill gap และเริ่มเรียนรู้ทั้งจากคอร์สออนไลน์และการลงมือทำ','Identify skill gaps and start learning through online courses and practice')],
+                        [t('ปรึกษาผู้เชี่ยวชาญด้านแนะแนวอาชีพ','Speak with a career counsellor'),
+                         t('ผลนี้เป็นเพียงจุดเริ่มต้น การพูดคุยกับผู้เชี่ยวชาญช่วยให้วางแผนได้ชัดเจนยิ่งขึ้น','These results are a starting point — a counsellor can help you plan with greater clarity')]
+                    ].map(([title, sub], i) => `
+                        <div class="flex items-start gap-3">
+                            <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5 text-xs font-bold">${i+1}</div>
+                            <div>
+                                <div class="font-semibold text-sm">${title}</div>
+                                <div class="text-xs opacity-70 mt-0.5">${sub}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+
+            <!-- Dimension Breakdown -->
+            <div class="bg-white border border-violet-100 rounded-3xl p-6 mb-5 reveal shadow-sm" style="animation-delay: 0.5s">
+                <h3 class="font-semibold text-xs text-gray-400 uppercase tracking-wider mb-4">${t('ผลแต่ละด้านโดยย่อ','Dimension Breakdown')}</h3>
+                <div class="space-y-3">
+                    ${sorted.map(([type, score], i) => {
+                        const ti = TYPE_INFO[type];
+                        const pct = Math.round((score / maxScore) * 100);
+                        const isTop = i === 0;
+                        const levelTh = pct >= 70 ? 'สูงมาก' : pct >= 50 ? 'สูง' : pct >= 30 ? 'ปานกลาง' : 'ต่ำ';
+                        const levelEn = pct >= 70 ? 'Very High' : pct >= 50 ? 'High' : pct >= 30 ? 'Moderate' : 'Low';
+                        const level = lang === 'th' ? levelTh : levelEn;
+                        return `
+                            <details class="group rounded-2xl border overflow-hidden" style="border-color: ${ti.accent}20">
+                                <summary class="flex items-center gap-3 p-4 cursor-pointer select-none" style="background: ${ti.accent}06">
+                                    <div class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-base" style="background: ${ti.accent}15">${ti.emoji}</div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-sm font-bold text-[#1a1535]">${getLabel(ti)}</span>
+                                            <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background: ${ti.accent}15; color: ${ti.accent}">${type}</span>
+                                            ${isTop ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">${t('อันดับ 1','#1')}</span>` : ''}
+                                        </div>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <div class="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden" style="max-width:120px">
+                                                <div class="h-full rounded-full" style="width:${pct}%; background: ${ti.accent}"></div>
+                                            </div>
+                                            <span class="text-xs font-semibold tabular-nums" style="color: ${ti.accent}">${pct}%</span>
+                                            <span class="text-xs text-gray-400">· ${level}</span>
+                                        </div>
+                                    </div>
+                                    <svg class="w-4 h-4 text-gray-300 flex-shrink-0 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </summary>
+                                <div class="px-4 pb-4 pt-2 text-sm text-gray-500 leading-relaxed border-t" style="border-color: ${ti.accent}15; background: ${ti.accent}03">
+                                    ${getShort(ti)}
+                                </div>
+                            </details>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Raw Score Data -->
+            <div class="bg-white border border-violet-100 rounded-3xl p-6 mb-6 reveal shadow-sm" style="animation-delay: 0.6s">
+                <h3 class="font-semibold text-xs text-gray-400 uppercase tracking-wider mb-4">${t('ข้อมูลคะแนน RIASEC','RIASEC Score Data')}</h3>
+                <div class="grid grid-cols-3 gap-2">
+                    ${RIASEC_ORDER.map(type => {
+                        const ti = TYPE_INFO[type];
+                        const rawScore = state.scores[type];
+                        const pct = Math.round((rawScore / maxScore) * 100);
+                        return `
+                            <div class="text-center p-3 rounded-xl" style="background: ${ti.accent}08; border: 1px solid ${ti.accent}15">
+                                <div class="text-lg font-extrabold tabular-nums" style="color: ${ti.accent}">${rawScore}</div>
+                                <div class="text-xs text-gray-400 mt-0.5">${type} · ${pct}%</div>
+                                <div class="text-xs font-medium text-gray-500">${getLabel(ti)}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                <p class="text-xs text-gray-300 mt-3 text-center">
+                    ${t('คะแนนเต็ม 30 ต่อประเภท','Max 30 per dimension')} · ${t('รหัส RIASEC:','RIASEC code:')} <span class="font-bold text-gray-400">${top3Code}</span>
+                </p>
+            </div>
+
+            <!-- Retake -->
+            <button onclick="retake()" class="w-full py-4 rounded-2xl border border-violet-200 text-violet-600 font-semibold hover:bg-violet-50 transition-all cursor-pointer reveal shadow-sm" style="animation-delay: 0.7s">
+                ${t('ทดสอบอีกครั้ง','Take the test again')}
+            </button>
+        `;
+    }
+}
+
+appEl.classList.add('fade-in');
+render();
+</script>
+</body>
+</html>
